@@ -41,7 +41,7 @@ export const ENDING_FADE_DUR = 0.85;
 export const ENDING_CINE_START = ENDING_FADE_START + ENDING_FADE_DUR;
 // Each painting fades out to near-black before the next one fades in.
 export const ENDING_FRAME_FADE = 0.48;
-export const ENDING_FRAME_HOLD = 6.0;
+export const ENDING_FRAME_HOLD = 6.2;
 export const ENDING_FRAME_BLACK_HOLD = 0.24;
 export const ENDING_FRAME_VISIBLE = ENDING_FRAME_FADE * 2 + ENDING_FRAME_HOLD;
 export const ENDING_FRAME_INTERVAL = ENDING_FRAME_VISIBLE + ENDING_FRAME_BLACK_HOLD;
