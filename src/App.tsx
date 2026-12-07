@@ -146,7 +146,7 @@ export default function App() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const MIN_SPLASH_MS = 650;
+    const MIN_SPLASH_MS = 180;
     let imgsDone = false;
     let fontsDone = typeof document.fonts === "undefined";
     let minTimeDone = false;
