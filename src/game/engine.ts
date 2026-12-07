@@ -2474,61 +2474,6 @@ export class Game {
     ctx.globalAlpha = 1;
   }
 
-  private computeEndingSunRailProgress(): {
-    progress: number;
-    strainJitter: number;
-    screwSpin: number;
-    sunSpin: number;
-    glow: number;
-  } {
-    if (this.mode !== "ending") {
-      return { progress: 0, strainJitter: 0, screwSpin: 0, sunSpin: 0, glow: 0 };
-    }
-    const t = this.endingT;
-    // 0.0..3.95s: Hero bounces repeatedly on the wedged key until the 4th stomp locks it into place at 3.95s.
-    // 3.95..6.8s: Screw turns & Sun Carriage shudders free; 6.8..22s: Sun sweeps across City sky.
-    if (t < 3.95) {
-      let impactPulse = 0;
-      for (const hitT of [1.15, 2.1, 3.05]) {
-        const dtHit = t - hitT;
-        if (dtHit >= 0 && dtHit < 0.28) {
-          impactPulse = Math.max(impactPulse, (1 - dtHit / 0.28) * Math.sin(dtHit * 65));
-        }
-      }
-      return {
-        progress: 0,
-        strainJitter: impactPulse * 2.2,
-        screwSpin: Math.max(0, (t - 1.15) * 0.12) + impactPulse * 0.06,
-        sunSpin: impactPulse * 0.04,
-        glow: 0.14 + Math.min(0.24, Math.max(0, t - 1.15) * 0.08),
-      };
-    }
-
-    const activeT = t - 3.95;
-    const screwSpin = activeT * 4.4;
-    if (t < 6.8) {
-      const u = activeT / 2.85;
-      const stutter = Math.sin(u * Math.PI * 5) * (1 - u) * 0.008;
-      const crawl = 0.12 * (u * u) + stutter;
-      return {
-        progress: Math.max(0, crawl),
-        strainJitter: Math.sin(t * 34) * (1 - u * 0.7) * 1.9,
-        screwSpin,
-        sunSpin: u * 0.65,
-        glow: 0.42 + u * 0.32,
-      };
-    }
-    const u = Math.min(1, (t - 6.8) / 14.2);
-    const smoothRoll = 0.12 + 0.88 * (u * u * (2.1 - 1.1 * u));
-    return {
-      progress: Math.min(1, smoothRoll),
-      strainJitter: u < 0.18 ? Math.sin(t * 24) * (1 - u * 5.5) * 0.5 : 0,
-      screwSpin,
-      sunSpin: 0.65 + (t - 6.8) * 0.7,
-      glow: 0.74 + u * 0.26,
-    };
-  }
-
   private drawPaintedGearSprite(
     ctx: CanvasRenderingContext2D,
     cx: number,
@@ -2577,7 +2522,6 @@ export class Game {
     const keyTopY = baseDrawY + 34 * s + seat * 12;
 
     // 1. Pedestal Socket anchored firmly on Summit Terrace + Stuck Key Blade sliding smoothly inside it
-    const motion = this.computeEndingSunRailProgress();
     if (isImgOk(this.assets.sunSocket) && isImgOk(this.assets.sunKeyBlade)) {
       ctx.drawImage(this.assets.sunSocket, baseDrawX, baseDrawY, dw, dh);
 
@@ -2590,9 +2534,6 @@ export class Game {
       ctx.translate(pivotX, pivotY);
       ctx.translate(-seat * 10 * s, seat * 36 * s);
       ctx.rotate(-seat * 0.24);
-      if (t >= 3.95) {
-        ctx.scale(Math.cos(motion.screwSpin) * 0.28 + 0.72, 1);
-      }
       ctx.drawImage(this.assets.sunKeyBlade, -191 * s, -250 * s, dw, dh);
       ctx.restore();
     } else if (isImgOk(this.assets.sunKeyStuck)) {
