@@ -206,7 +206,10 @@ test("5-step memory mystery avoids early sun spoilers, crests replaces scale, Ch
   assert.ok(!MEMORIES[1].text.includes("کلید"), "Memory 1 must not spoil the key");
   assert.ok(MEMORIES[2].text.includes("کلید") && !MEMORIES[2].text.includes("خورشید"), "Memory 2 reveals the high key without spoiling sun");
   assert.ok(MEMORIES[3].text.includes("تنها"), "Memory 3 reveals hero is the only wind-up robot");
-  assert.ok(MEMORIES[4].text.includes("محدود"), "Memory 4 reveals hero spring is limited");
+  assert.ok(
+    MEMORIES[4].text.includes("عمری کوتاه") && MEMORIES[4].text.includes("بازنمی‌گشت"),
+    "Memory 4 reveals the spring has a finite lifetime and cannot replenish itself",
+  );
   assert.equal(MEMORIES[5], undefined, "Memory 5 must be removed since TRUTH seal reveals all");
   assert.ok(TRUTH.includes("خورشید"), "TRUTH connects limited spring & key to winding the sun");
 
