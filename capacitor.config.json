@@ -1,0 +1,23 @@
+{
+  "appId": "com.lastwind.game",
+  "appName": "آخرین کوک",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#060913",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#060913"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "launchFadeOutDuration": 180,
+      "backgroundColor": "#060913",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true
+    }
+  }
+}
