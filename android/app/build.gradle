@@ -4,7 +4,7 @@ apply plugin: 'com.android.application'
 // Actions workflow. Local and ordinary CI builds remain unsigned when absent.
 def releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 def releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-def releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+def releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: releaseStorePassword
 def releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "lastwind-release"
 def releaseSigningConfigured = [
     releaseStorePath,
