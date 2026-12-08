@@ -9,6 +9,7 @@ export interface HeroFrames {
 }
 
 export interface GameAssets {
+  /** True once the title screen and first playable chapter are ready. */
   ready: boolean;
   titleBackdrop: HTMLImageElement;
   endingSunrise: HTMLImageElement;
@@ -63,10 +64,15 @@ export interface GameAssets {
 
 import { ENDING_ART } from "./endingArt";
 
+type DeferredAsset = {
+  img: HTMLImageElement;
+  src: string;
+  priority: number;
+};
+
 function loadImg(): HTMLImageElement {
   const img = new Image();
   img.decoding = "async";
-  img.loading = "eager";
   return img;
 }
 
@@ -74,67 +80,70 @@ export function createGameAssets(
   onAnyLoaded?: () => void,
   onProgress?: (loaded: number, total: number, ready: boolean) => void,
 ): GameAssets {
-  const pending: Promise<void>[] = [];
-  let doneCount = 0;
-  let totalCount = 0;
+  const criticalPending: Promise<void>[] = [];
+  const deferred: DeferredAsset[] = [];
 
-  const notify = () => {
-    onAnyLoaded?.();
-    onProgress?.(doneCount, Math.max(1, totalCount), doneCount >= totalCount);
-  };
+  const startLoading = (
+    img: HTMLImageElement,
+    src: string,
+    priority: "high" | "low",
+  ): Promise<void> =>
+    new Promise((resolve) => {
+      let settled = false;
+      const finish = async () => {
+        if (settled) return;
+        settled = true;
+        img.removeEventListener("load", onLoad);
+        img.removeEventListener("error", onError);
 
-  const track = (src: string): HTMLImageElement => {
-    totalCount += 1;
-    const img = loadImg();
-    pending.push(
-      new Promise((resolve) => {
-        let settled = false;
-        const finish = async () => {
-          if (settled) return;
-          settled = true;
-          img.removeEventListener("load", onLoad);
-          img.removeEventListener("error", onError);
-
-          // The load event means bytes arrived; decode() means the complete bitmap is ready
-          // for Canvas/DOM painting. Do not mark the game ready before this finishes.
-          if (img.naturalWidth > 0 && typeof img.decode === "function") {
-            try {
-              await img.decode();
-            } catch {
-              // A failed decode is treated as a failed asset; rendering code has fallbacks.
-            }
+        // Decode before the image is used by Canvas, avoiding a decode stall on first draw.
+        if (img.naturalWidth > 0 && typeof img.decode === "function") {
+          try {
+            await img.decode();
+          } catch {
+            // A failed decode is treated as a failed asset; rendering code has fallbacks.
           }
-          doneCount += 1;
-          notify();
-          resolve();
-        };
-        const onLoad = () => void finish();
-        const onError = () => void finish();
+        }
+        onAnyLoaded?.();
+        resolve();
+      };
+      const onLoad = () => void finish();
+      const onError = () => void finish();
 
-        img.addEventListener("load", onLoad);
-        img.addEventListener("error", onError);
-        img.src = src;
-        if (img.complete) void finish();
-      }),
-    );
+      img.fetchPriority = priority;
+      img.addEventListener("load", onLoad);
+      img.addEventListener("error", onError);
+      img.src = src;
+      if (img.complete) void finish();
+    });
+
+  /**
+   * Priority 0 is required for the title/first chapter.
+   * Priority 1 is later chapter content, 2 is puzzle UI, and 3 is the ending cinematic.
+   */
+  const track = (src: string, priority = 0): HTMLImageElement => {
+    const img = loadImg();
+    if (priority === 0) {
+      criticalPending.push(startLoading(img, src, "high"));
+    } else {
+      deferred.push({ img, src, priority });
+    }
     return img;
   };
-
-  // Ending story paintings are PNG assets; track them like the other game images.
-  const endingFrames: HTMLImageElement[] = ENDING_ART.map((frame) => track(frame.src));
 
   const assets: GameAssets = {
     ready: false,
     titleBackdrop: track("/assets/aistudio/_1___0acdeccf.webp"),
-    endingSunrise: track("/assets/aistudio/_2__4c3c779c.webp"),
-    endingFrames,
+    // Used near the finale; load it after regular chapter and puzzle content.
+    endingSunrise: track("/assets/aistudio/_2__4c3c779c.webp", 3),
+    endingFrames: [],
     chBg: [
       track("/assets/aistudio/_3___6a6052e0.webp"),
-      track("/assets/aistudio/_4__ca255a92.webp"),
-      track("/assets/aistudio/_5__46cdd96a.webp"),
-      track("/assets/aistudio/_6___f9887922.webp"),
-      track("/assets/aistudio/_7___b9224d2f.webp"),
-      track("/assets/aistudio/_8__3c82e6ba.webp"),
+      track("/assets/aistudio/_4__ca255a92.webp", 1),
+      track("/assets/aistudio/_5__46cdd96a.webp", 1),
+      track("/assets/aistudio/_6___f9887922.webp", 1),
+      track("/assets/aistudio/_7___b9224d2f.webp", 1),
+      track("/assets/aistudio/_8__3c82e6ba.webp", 1),
     ],
     hero: {
       idle: [
@@ -172,7 +181,7 @@ export function createGameAssets(
     memoryShard: track("/sprites/memory_shard.webp"),
     steamValve: track("/sprites/steam_valve.webp"),
     icicle: track("/sprites/icicle.webp"),
-    sunKey: track("/sprites/sun_key.webp"),
+    sunKey: track("/sprites/sun_key.webp", 1),
     astrolabeCrest: track("/sprites/astrolabe_crest.webp"),
     brassPlate: track("/assets/aistudio/_17__e8eabf79.webp"),
     tileBrass: track("/sprites/tile_brass.webp"),
@@ -191,32 +200,32 @@ export function createGameAssets(
     frostSpikes: track("/sprites/frost_spikes.webp"),
     pendulumSaw: track("/sprites/pendulum_saw.webp"),
     frostBolt: track("/sprites/frost_bolt.webp"),
-    truthSeal: track("/sprites/truth_seal.webp"),
-    oiledGear: track("/sprites/oiled_gear.webp"),
-    solarRobotSleep: track("/sprites/solar_robot_sleep.webp"),
-    solarRobotAwake: track("/sprites/solar_robot_awake.webp"),
-    heroRest: track("/sprites/hero_rest.webp"),
-    endingSunOrb: track("/sprites/ending_sun_orb.webp"),
+    truthSeal: track("/sprites/truth_seal.webp", 1),
+    oiledGear: track("/sprites/oiled_gear.webp", 1),
+    solarRobotSleep: track("/sprites/solar_robot_sleep.webp", 1),
+    solarRobotAwake: track("/sprites/solar_robot_awake.webp", 1),
+    heroRest: track("/sprites/hero_rest.webp", 3),
+    endingSunOrb: track("/sprites/ending_sun_orb.webp", 3),
     gateChapters: [
       track("/sprites/gate_ch1.webp"),
-      track("/sprites/gate_ch2.webp"),
-      track("/sprites/gate_ch3.webp"),
-      track("/sprites/gate_ch4.webp"),
-      track("/sprites/gate_ch5.webp"),
+      track("/sprites/gate_ch2.webp", 1),
+      track("/sprites/gate_ch3.webp", 1),
+      track("/sprites/gate_ch4.webp", 1),
+      track("/sprites/gate_ch5.webp", 1),
     ],
     pendulumMount: track("/sprites/pendulum_mount.webp"),
-    sunKeyStuck: track("/sprites/sun_key_stuck.webp"),
-    sunSocket: track("/sprites/sun_socket.webp"),
-    sunKeyBlade: track("/sprites/sun_key_blade.webp"),
+    sunKeyStuck: track("/sprites/sun_key_stuck.webp", 3),
+    sunSocket: track("/sprites/sun_socket.webp", 3),
+    sunKeyBlade: track("/sprites/sun_key_blade.webp", 3),
     heroShutoff: [
-      track("/sprites/hero_shutoff_0.webp"),
-      track("/sprites/hero_shutoff_1.webp"),
-      track("/sprites/hero_shutoff_2.webp"),
-      track("/sprites/hero_shutoff_3.webp"),
+      track("/sprites/hero_shutoff_0.webp", 3),
+      track("/sprites/hero_shutoff_1.webp", 3),
+      track("/sprites/hero_shutoff_2.webp", 3),
+      track("/sprites/hero_shutoff_3.webp", 3),
     ],
   };
 
-  // Preload DOM UI button/HUD assets too so the title & controls never pop in late
+  // Core interface assets are ready before the first playable screen is shown.
   for (const uiSrc of [
     "/sprites/btn_primary.webp",
     "/sprites/btn_ghost.webp",
@@ -232,6 +241,12 @@ export function createGameAssets(
     "/sprites/touch_settings.webp",
     "/sprites/touch_sound.webp",
     "/sprites/touch_home.webp",
+  ]) {
+    track(uiSrc);
+  }
+
+  // Puzzle illustrations are fetched in the background; they are not needed to enter the game.
+  for (const puzzleSrc of [
     "/sprites/puzzle_gear_off.webp",
     "/sprites/puzzle_gear_on.webp",
     "/sprites/puzzle_ice_tile.webp",
@@ -256,13 +271,30 @@ export function createGameAssets(
     "/sprites/solved_emblem.webp",
     "/sprites/puzzle_pulse_dial.webp",
   ]) {
-    track(uiSrc);
+    track(puzzleSrc, 2);
   }
 
-  Promise.all(pending).then(() => {
+  // The ending paintings are deliberately last: they are large and only used at the finale.
+  assets.endingFrames = ENDING_ART.map((frame) => track(frame.src, 3));
+
+  // Release the launch screen as soon as the title and first chapter are fully decoded.
+  void Promise.all(criticalPending).then(() => {
     assets.ready = true;
     onAnyLoaded?.();
-    onProgress?.(totalCount, totalCount, true);
+    onProgress?.(criticalPending.length, criticalPending.length, true);
+
+    // Keep background work bounded so decoding does not compete with gameplay.
+    const queue = deferred.sort((a, b) => a.priority - b.priority);
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < queue.length) {
+        const item = queue[cursor];
+        cursor += 1;
+        await startLoading(item.img, item.src, "low");
+      }
+    };
+    const workerCount = Math.min(4, queue.length);
+    void Promise.all(Array.from({ length: workerCount }, () => worker()));
   });
 
   return assets;
