@@ -599,6 +599,19 @@ export class Game {
   private loop = (now: number): void => {
     const rawDt = Math.max(0, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
+
+    // Avoid continuously updating and repainting the animated menu while critical
+    // images are still downloading/decoding. Asset completion requests a fresh frame.
+    if (!this.assets.ready) {
+      if (this.needsRender) {
+        this.render();
+        this.needsRender = false;
+      }
+      this.justPressed.clear();
+      this.raf = requestAnimationFrame(this.loop);
+      return;
+    }
+
     const dt = Math.min(rawDt, 0.05);
 
     if (this.mode === "menu") {
