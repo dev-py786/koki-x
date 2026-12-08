@@ -526,7 +526,6 @@ export const LEVELS: Array<() => LevelDef> = [
       { x: 1200, y: 895, w: 480, h: 365, kind: "stone" },
       { x: 1320, y: 765, w: 240, h: 22, kind: "brass", oneway: true },
       { x: 1780, y: 810, w: 480, h: 450, kind: "brass" },
-      { id: "ch6-tower-bridge", x: 2260, y: 790, w: 180, h: 22, kind: "bridge", lockedBy: "ch6-tower-bridge" },
       // Great Clockwork Tower Gauntlet (vertical climb y=790 -> y=255)
       { x: 2440, y: 790, w: 480, h: 470, kind: "brass" },
       { x: 2630, y: 695, w: 190, h: 22, kind: "stone", oneway: true },
@@ -562,7 +561,7 @@ export const LEVELS: Array<() => LevelDef> = [
       { id: "ch6-save-1", kind: "save", x: 685, y: 945, w: 44, h: 60 },
       { id: "ch6-oil-2", kind: "oil", x: 1410, y: 722, w: 24, h: 30 },
       { id: "ch6-barrel-2", kind: "barrel", x: 1825, y: 754, w: 42, h: 56 },
-      { id: "ch6-p1", kind: "puzzle", x: 2095, y: 745, w: 60, h: 65, puzzle: "mirror", unlockId: "ch6-tower-bridge", label: "آینهٔ خورشید" },
+      { id: "ch6-p1", kind: "puzzle", x: 2095, y: 745, w: 60, h: 65, puzzle: "mirror", label: "آینهٔ خورشید" },
       { id: "ch6-save-2", kind: "save", x: 2485, y: 730, w: 44, h: 60 },
       { id: "ch6-barrel-3", kind: "barrel", x: 2465, y: 409, w: 42, h: 56 },
       { id: "ch6-oil-3", kind: "oil", x: 2765, y: 336, w: 24, h: 30 },
