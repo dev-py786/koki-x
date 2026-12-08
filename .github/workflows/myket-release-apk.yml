@@ -1,3 +1,4 @@
+# This workflow creates a one-time signing key on the GitHub-hosted runner.
 name: Build Signed Myket APK
 
 on:
