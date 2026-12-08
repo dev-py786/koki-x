@@ -1,6 +1,29 @@
 apply plugin: 'com.android.application'
 
+// Release signing is supplied only by the dedicated, manually-triggered GitHub
+// Actions workflow. Local and ordinary CI builds remain unsigned when absent.
+def releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+def releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+def releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "lastwind-release"
+def releaseSigningConfigured = [
+    releaseStorePath,
+    releaseStorePassword,
+    releaseKeyPassword
+].every { value -> value != null && !value.trim().isEmpty() }
+
 android {
+    signingConfigs {
+        release {
+            if (releaseSigningConfigured) {
+                storeFile file(releaseStorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     namespace = "com.lastwind.game"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
@@ -19,6 +42,9 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
