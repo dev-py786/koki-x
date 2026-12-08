@@ -879,9 +879,10 @@ function Order({ done }: P) {
 
 /* ---------------- Pulse (Zero React RAF setState lag + full-surface tap) ---------------- */
 function Pulse({ done }: P) {
+  // Three escalating timing windows: slightly harder, harder, then very hard.
   const [initCfg] = useState(() => ({
-    speed: 1.12 + Math.random() * 0.16,
-    zone: { c: -40 + Math.random() * 80, w: 44 + rand(8) },
+    speed: 1.28 + Math.random() * 0.12,
+    zone: { c: -40 + Math.random() * 80, w: 40 + rand(5) },
   }));
   const [streak, setStreak] = useState(0);
   const [zone, setZone] = useState(initCfg.zone);
@@ -938,12 +939,14 @@ function Pulse({ done }: P) {
         window.setTimeout(done, 480);
         return;
       }
-      // First tap stays at normal speed; the third tap gets only a small increase.
-      s.targetSpeed = s.baseSpeed + (s.streak >= 2 ? 0.12 : 0);
-      // Attempt two is slightly tighter; attempt three tightens the zone once more.
+      // Each successful stop makes the next round faster and its golden window narrower.
+      const nextZoneWidth = s.streak === 1
+        ? 30 + rand(5)
+        : 20 + rand(5);
+      s.targetSpeed = s.baseSpeed + (s.streak === 1 ? 0.28 : 0.62);
       s.zone = {
         c: -44 + Math.random() * 88,
-        w: Math.max(30, initCfg.zone.w - s.streak * 6),
+        w: nextZoneWidth,
       };
     } else {
       s.streak = 0;
