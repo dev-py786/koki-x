@@ -2220,11 +2220,13 @@ export class Game {
       }
       ctx.restore();
     } else if (o.kind === "exit") {
-      const open = !o.requiresPuzzle || this.solvedIds.has(o.requiresPuzzle);
+      const puzzleSolved = !o.requiresPuzzle || this.solvedIds.has(o.requiresPuzzle);
+      const memoryCollected = !o.requiresMemory || this.run.memories.includes(o.requiresMemory);
+      const sealObj = this.level.objects.find((item) => item.kind === "seal");
+      const sealSolved = !sealObj || sealObj.solved;
+      const open = puzzleSolved && memoryCollected && sealSolved;
       const nextTheme = LEVELS[Math.min(LEVELS.length - 1, this.chIdx + 1)]().theme;
       const chapterGate = this.assets.gateChapters[this.chIdx];
-      if (open) {
-      }
       const gateImg = open && isImgOk(chapterGate)
         ? chapterGate
         : open
